@@ -1,0 +1,7 @@
+{
+  "trained": false,
+  "reason": "Real combined 5000-row CSV not available; network retrieval unavailable in this execution environment.",
+  "artifacts_available": ["data builder", "training script", "evaluation script", "inference script", "simple Streamlit demo", "smoke tests"],
+  "model_weights_included": false,
+  "measured_test_metrics_available": false
+}
