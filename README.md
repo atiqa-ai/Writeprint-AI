@@ -211,9 +211,8 @@ The training command writes the fitted pipelines to `models/` and evaluation art
 WritePrint AI is a **research and learning prototype**, not an authorship-verification service.
 
 - The detector was evaluated on a combined news dataset drawn from **different human and AI sources**. Source, topic, and period differences may contribute to its unusually high in-dataset accuracy. Reliability on essays, academic papers, informal writing, or newer AI models has not been established.
-- Author matching is **closed-set**: it ranks the 50 Reuters authors learned during training. It cannot reliably establish the identity of a writer outside that set.
+
 - Linear SVM decision margins are **not probabilities**. A negative margin is not a measure of writing quality.
-- A model label alone cannot prove whether a text was written or edited using AI.
 
 A useful next step would be evaluation on source-matched human/AI writing from multiple genres, followed by testing model drift and unknown-author cases. Containerization, automated testing, and deployment monitoring are also possible future DevOps extensions; they are **not part of the currently documented implementation**.
 
