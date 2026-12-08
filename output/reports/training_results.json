@@ -1,0 +1,128 @@
+{
+  "status": "trained_on_provided_real_dataset",
+  "trained_at_utc": "2026-11-14T16:58:05.248147+00:00",
+  "sklearn_version": "1.9.1",
+  "dataset_sha256": "89cfd851918d18fba918c0b7d74a82939f17726bcdd2849d68a3acf0a6aa2b89",
+  "dataset_n": 5000,
+  "caveat": "AI-detection test scores are within the source-confounded combined dataset; do not claim general AI-text detection reliability.",
+  "tasks": {
+    "ai_detector": {
+      "task": "ai_detector",
+      "selected_algorithm": "LinearSVC",
+      "validation_comparison": {
+        "LogisticRegression": {
+          "accuracy": 0.998,
+          "precision_macro": 0.998008,
+          "recall_macro": 0.998,
+          "f1_macro": 0.998,
+          "samples": 500
+        },
+        "LinearSVC": {
+          "accuracy": 0.998,
+          "precision_macro": 0.998008,
+          "recall_macro": 0.998,
+          "f1_macro": 0.998,
+          "samples": 500
+        }
+      },
+      "holdout_test_metrics": {
+        "accuracy": 0.998,
+        "precision_macro": 0.998008,
+        "recall_macro": 0.998,
+        "f1_macro": 0.998,
+        "samples": 500
+      },
+      "n_train": 4000,
+      "n_validation": 500,
+      "n_test": 500,
+      "classes": [
+        "AI",
+        "Human"
+      ],
+      "artifact": "models\\ai_detector.joblib"
+    },
+    "author_identifier": {
+      "task": "author_identifier",
+      "selected_algorithm": "LinearSVC",
+      "validation_comparison": {
+        "LogisticRegression": {
+          "accuracy": 0.88,
+          "precision_macro": 0.888571,
+          "recall_macro": 0.88,
+          "f1_macro": 0.875497,
+          "samples": 250
+        },
+        "LinearSVC": {
+          "accuracy": 0.888,
+          "precision_macro": 0.90473,
+          "recall_macro": 0.888,
+          "f1_macro": 0.883266,
+          "samples": 250
+        }
+      },
+      "holdout_test_metrics": {
+        "accuracy": 0.884,
+        "precision_macro": 0.901976,
+        "recall_macro": 0.884,
+        "f1_macro": 0.882328,
+        "samples": 250
+      },
+      "n_train": 2000,
+      "n_validation": 250,
+      "n_test": 250,
+      "classes": [
+        "AaronPressman",
+        "AlanCrosby",
+        "AlexanderSmith",
+        "BenjaminKangLim",
+        "BernardHickey",
+        "BradDorfman",
+        "DarrenSchuettler",
+        "DavidLawder",
+        "EdnaFernandes",
+        "EricAuchard",
+        "FumikoFujisaki",
+        "GrahamEarnshaw",
+        "HeatherScoffield",
+        "JanLopatka",
+        "JaneMacartney",
+        "JimGilchrist",
+        "JoWinterbottom",
+        "JoeOrtiz",
+        "JohnMastrini",
+        "JonathanBirt",
+        "KarlPenhaul",
+        "KeithWeir",
+        "KevinDrawbaugh",
+        "KevinMorrison",
+        "KirstinRidley",
+        "KouroshKarimkhany",
+        "LydiaZajc",
+        "LynneO'Donnell",
+        "LynnleyBrowning",
+        "MarcelMichelson",
+        "MarkBendeich",
+        "MartinWolk",
+        "MatthewBunce",
+        "MichaelConnor",
+        "MureDickie",
+        "NickLouth",
+        "PatriciaCommins",
+        "PeterHumphrey",
+        "PierreTran",
+        "RobinSidel",
+        "RogerFillion",
+        "SamuelPerry",
+        "SarahDavison",
+        "ScottHillis",
+        "SimonCowell",
+        "TanEeLyn",
+        "TheresePoletti",
+        "TimFarrand",
+        "ToddNissen",
+        "WilliamKazer"
+      ],
+      "artifact": "models\\author_identifier.joblib"
+    }
+  }
+}
