@@ -1,92 +1,172 @@
-# WritePrint AI — Real-Data Training & Model Evaluation Package
+WritePrint AI
+AI Writing Style & Author Identifier Using Machine Learning
 
-## Training status
+WritePrint AI is a local NLP application that examines a piece of English writing in two ways: it classifies the text as AI-like or human-like, and it ranks the 50 known Reuters authors whose writing patterns most closely match the input. A Streamlit interface brings both model outputs together with writing statistics, decision-score graphs, and a downloadable analysis report.
 
-**NOT TRAINED IN THE AUTHORING ENVIRONMENT.** The provided earlier ZIP contains only a downloader/builder script, not the 5,000 document CSV. External dataset retrieval is blocked in that runtime. Therefore no genuine weights or numerical model metrics are bundled. No synthetic samples are substituted, and toy test accuracy is NOT model accuracy.
+The project began with a practical question: can a traditional machine learning pipeline provide useful text-origin and writing-style analysis without relying on an external language-model API? We built and tested two classifiers, connected the trained models to an interactive application, and kept the inference workflow local.
+What the application does
+- AI / human classification: predicts whether the submitted text is more consistent with the AI or human class learned during training.
+- Known-author matching: ranks all 50 authors represented in the Reuters C50 training data and highlights the top three matches.
+- Decision-score visualization: plots positive and negative Linear SVM margins for the known authors. These scores are not probabilities or writing-quality ratings.
+- Writing statistics: reports word and sentence counts, character count, average word and sentence lengths, vocabulary diversity, estimated reading time, and frequent terms.
+- One input at a time: choose either a text field or a document upload. Supported files are .txt, .md, .pdf (extractable text), and .docx.
+- Exportable results: downloads an analysis report as JSON without including the original submitted text.
+The interface supports documents up to 5 MB. Scanned PDFs without extractable text require OCR, which is not included in the current application.
+Project at a glance
+Item	Implementation
+Project area	Natural language processing / supervised machine learning
+Combined dataset	5,000 English news texts
+Human samples	2,500 Reuters C50 articles
+AI samples	2,500 generated news articles
+Known author classes	50
+Feature extraction	Word and character TF-IDF
+Algorithms compared	Logistic Regression, Linear SVM (LinearSVC)
+Final models	Linear SVM for both tasks
+User interface	Streamlit and Plotly
+Inference	Local Python and saved Joblib pipelines
 
-## One-command training (on your internet-connected computer)
 
-Use Python 3.10+ (3.11 recommended). Extract this ZIP, open a terminal in the folder, then:
+Dataset and preparation
+Two public text collections were used:
+1. Reuter_50_50 (C50), UCI Machine Learning Repository — human-authored news articles with labels for 50 Reuters writers.
+2. ChatGPT News Articles, Hugging Face — AI-generated news articles used for the binary writing-origin task.
+The combined CSV stores the text, writing-type label, author label where available, source identifier, generation-model field, and assigned data split. The preparation workflow also records dataset provenance.
 
-```bash
-python -m pip install -r requirements.txt
-python run_all.py
-```
+During validation, nine duplicate human texts were detected after whitespace normalization. They were replaced with unused Reuters C50 articles associated with the same authors. The final dataset contains 2,500 human and 2,500 AI records, with 50 human samples per author.
+Partition	All texts	Human	AI
+Training	4,000	2,000	2,000
+Validation	500	250	250
+Test	500	250	250
 
-This will:
 
-1. Download 2,500 known-author Reuters C50 *training* articles and 2,500 ChatGPT-generated news articles; prepare a combined CSV with exactly 5,000 records (4,000 train / 500 validation / 500 test).
-2. Verify all required labels, splits and known-human-author counts; reject duplicate or invalid inputs.
-3. Train and compare **TF-IDF (word + character n-grams) + Logistic Regression** and **TF-IDF (word + character n-grams) + Linear SVM** separately for AI-vs-human and 50-author identification.
-4. Select the candidate for each task using held-out **validation macro F1**. Refit on train + validation only.
-5. Evaluate ONCE on the untouched local test partition and save test accuracy, macro precision/recall/F1, detailed classification reports and confusion matrices.
-6. Serialize the two real fitted models with Joblib.
+The author classifier uses only the human-written portion. Because some replacement articles came from the official C50 test collection, our evaluation uses the project's own stratified split, not the untouched official C50 benchmark split.
 
-**Models created after genuine training:**
+Data availability: The public repository can include the dataset-building scripts and evaluation reports without distributing the full combined text CSV. Refer to the original providers for their data and licensing terms. If the combined CSV is published, preserve required dataset attribution and notices.
+Machine learning approach
+The training pipeline has five stages:
+1. Load and validate: check class counts, author distribution, assigned splits, missing values, and duplicate text.
+2. Represent the text: turn words, short phrases, and character patterns into TF-IDF features. The implementation uses word n-grams (1–2) and character n-grams (3–5).
+3. Train candidates: fit Logistic Regression and Linear SVM separately for the AI/human and author-identification tasks.
+4. Select and evaluate: compare validation macro F1, refit the selected classifier on training plus validation data, and evaluate it on the held-out project test set.
+5. Save and serve: store each fitted TF-IDF + classifier pipeline with Joblib, then load it in the Streamlit application for inference.
+Linear SVM was selected for both tasks. For AI/human detection, both candidate algorithms recorded the same validation macro F1; for author identification, Linear SVM scored higher.
+Recorded model results
+The following numbers come from the successful local training run on 14 November 2026. They have not been remeasured on an independent cross-domain benchmark.
+Metric	AI / Human detector	Author identifier
+Selected algorithm	Linear SVM	Linear SVM
+Validation macro F1	0.9980	0.8833
+Final fit samples	4,500	2,250 human texts
+Held-out test samples	500	250 human texts
+Test accuracy	99.8%	88.4%
+Macro precision	0.998008	0.901976
+Macro recall	0.998000	0.884000
+Macro F1	0.998000	0.882328
 
-- `models/ai_detector.joblib`
-- `models/author_identifier.joblib`
-- `output/reports/training_results.json`
-- `output/reports/ai_detector_classification_report.json`
-- `output/reports/author_identifier_classification_report.json`
-- `output/reports/ai_detector_confusion_matrix.csv`
-- `output/reports/author_identifier_confusion_matrix.csv`
-- `output/writeprint_combined_5000.csv`
 
-The main report includes a SHA-256 hash of the exact dataset, model algorithm selection, validation comparisons and the observed test scores. Do NOT invent scores before `run_all.py` completes successfully.
+These accuracy values correspond to 499/500 correct writing-type predictions and 221/250 correct known-author predictions in the recorded test partitions.
 
-### Run inference
+We also tested the application with a human-labeled Reuters example and a ChatGPT-generated example. The detector returned the expected Human and AI labels, respectively. Both runs produced author rankings, signed margins, writing statistics, and JSON results. These two cases demonstrate the working application flow; they are not a separate accuracy study.
+System architecture
+Input: pasted English text or uploaded document
+                    |
+          Text extraction / validation
+                    |
+             Normalized text
+                    |
+          +---------+---------+
+          |                   |
+   AI/Human pipeline     Author pipeline
+   TF-IDF + LinearSVM    TF-IDF + LinearSVM
+          |                   |
+    Writing-type label   50 author margins
+          |                   |
+          +---------+---------+
+                    |
+           Writing statistics
+                    |
+       Streamlit results dashboard
+       Charts + downloadable JSON
+Both saved pipelines contain their own fitted feature extraction and classifier stages, so the same transformation is used during training and prediction. No hosted inference API is required for normal use.
+Technology stack
+Area	Tools
+Language	Python
+Model training and evaluation	scikit-learn
+Text features	TfidfVectorizer, word and character n-grams
+Data preparation	Pandas, NumPy
+Model persistence	Joblib
+Frontend	Streamlit
+Graphs	Plotly
+Document reading	pypdf, python-docx
+Dataset access	UCI Machine Learning Repository, Hugging Face Datasets
+Development	VS Code, PowerShell
 
-```bash
-python predict.py --text "Your English writing sample long enough for model assessment goes here..."
-python predict.py --file sample.txt
-```
 
-### Optional frontend
-
-```bash
-streamlit run app.py
-```
-
-### Offline smoke tests (no dataset download)
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-These tests confirm code wiring only; **they do not train or evaluate on Reuters / ChatGPT data.**
-
-## Dataset provenance
-
-- **Human:** [Reuter_50_50 (UCI #217)](https://archive.ics.uci.edu/dataset/217/reuter+50+50), licensed under CC BY 4.0 (credit UCI and creator Zhi Liu), 50 authors × 50 articles selected from C50train.
-- **AI:** [isarth/chatgpt-news-articles](https://huggingface.co/datasets/isarth/chatgpt-news-articles), 2,500 ChatGPT generated articles sampled from its train split. Review the upstream dataset card and licensing for redistribution before sharing actual text publicly.
-
-The source dataset is *not* included in the ZIP because we could not download it in this runtime. Execute the script in an internet-enabled Python environment. On later offline executions the CSV remains available in `output/`, so `python run_all.py` will reuse it.
-
-## Scientific caveat (critical)
-
-The detector's human samples are from Reuters C50, while the AI samples are from ChatGPT rewrites of CNN / Daily Mail news. The target is therefore **confounded by differences in the original sources, period, topics, and format**, and the AI samples all come from one model family. Internal test scores do not establish robust AI-generated-text detection. For any real research conclusions, separately evaluate on **matched human/AI pairs drawn from the same source and comparable topics**, including different AI generators. Never represent an author or AI prediction as proof.
-
-Author attribution is a *closed-set* task: the author model can rank 50 known Reuters authors, but it cannot validate authors who are not in that set. For both models, user text far shorter than a news article can be out of distribution.
-
-## Security
-
-Only load model files generated by your own trusted run. Joblib uses Python pickle mechanisms and should not be used with arbitrary untrusted files.
-
-## Directory structure
-
-```
-WritePrint_AI_Training_Package/
-├── app.py
-├── run_all.py
-├── train_models.py
-├── predict.py
-├── requirements.txt
+Repository structure
+writeprint-ai/
+├── app.py                         # Streamlit dashboard
+├── writeprint_analysis.py         # Inference and writing statistics
+├── predict.py                     # Command-line prediction interface
+├── train_models.py                # Training and model evaluation
+├── run_all.py                     # Dataset-builder/training workflow
 ├── scripts/
 │   └── build_combined_dataset.py
-├── tests/
-│   └── test_pipeline.py
+├── models/
+│   ├── ai_detector.joblib
+│   └── author_identifier.joblib
 ├── output/
-│   └── reports/              (written after training)
-└── models/                   (written after training)
-```
+│   └── reports/
+│       ├── training_results.json
+│       ├── ai_detector_confusion_matrix.csv
+│       └── author_identifier_confusion_matrix.csv
+├── tests/                          # Available project tests
+├── .streamlit/
+│   └── config.toml
+├── requirements.txt
+├── frontend_requirements.txt
+├── requirements-portable.txt       # Include if exported from training environment
+└── README.md
+The full training dataset (output/writeprint_combined_5000.csv) and downloaded source archives can be kept outside the public repository. The trained models are required to run inference without retraining. Remove entries for any optional files that are not present in your final repository.
+Run the application on Windows
+Prerequisites: Python 3.11 (64-bit) and the two trusted trained model files in models/.
+
+Open the repository folder in a VS Code PowerShell terminal, then run:
+py -3.11 -m venv .venv
+
+if (Test-Path "./requirements-portable.txt") {
+    .\.venv\Scripts\python.exe -m pip install -r requirements-portable.txt
+} else {
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m pip install -r frontend_requirements.txt
+}
+
+.\.venv\Scripts\python.exe -m streamlit run app.py
+Open http://localhost:8501 if the browser does not open automatically.
+
+The app uses serialized scikit-learn pipelines. Use dependency versions compatible with the environment where the models were trained. The requirements-portable.txt file, when provided, should record those versions. Load only model files from sources you trust.
+
+For later runs, from the project directory:
+.\.venv\Scripts\python.exe -m streamlit run app.py
+Basic checks
+# Check that both saved models load
+.\.venv\Scripts\python.exe -c "import joblib; joblib.load('models/ai_detector.joblib'); joblib.load('models/author_identifier.joblib'); print('Both models loaded')"
+
+# Run the tests included in this repository
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+A successful model load confirms that the files can be deserialized; it does not by itself establish prediction accuracy on new text.
+Reproduce the training results
+The normal application does not retrain models. To work on model training, obtain the original source datasets and prepare the combined CSV using scripts/build_combined_dataset.py. Inspect the results with diagnose_duplicates.py if available and resolve duplicates before training. Then run:
+.\.venv\Scripts\python.exe -u train_models.py
+The training command writes the fitted pipelines to models/ and evaluation artifacts to output/reports/. Keep a backup of the released models before retraining, and use the recorded dataset split if comparing results. Re-running the dataset builder may create a different prepared dataset, so the published metrics should be treated as results of the documented run rather than an automatically guaranteed reproduction.
+Scope and limitations
+WritePrint AI is a research and learning prototype, not an authorship-verification service.
+- The detector was evaluated on a combined news dataset drawn from different human and AI sources. Source, topic, and period differences may contribute to its unusually high in-dataset accuracy. Reliability on essays, academic papers, informal writing, or newer AI models has not been established.
+- Author matching is closed-set: it ranks the 50 Reuters authors learned during training. It cannot reliably establish the identity of a writer outside that set.
+- Linear SVM decision margins are not probabilities. A negative margin is not a measure of writing quality.
+- A model label alone cannot prove whether a text was written or edited using AI.
+A useful next step would be evaluation on source-matched human/AI writing from multiple genres, followed by testing model drift and unknown-author cases. Containerization, automated testing, and deployment monitoring are also possible future DevOps extensions; they are not part of the currently documented implementation.
+References and acknowledgments
+- Reuters C50: UCI Reuter_50_50. UCI lists the dataset under CC BY 4.0.
+- AI news collection: isarth/chatgpt-news-articles. See its dataset card for the stated Apache 2.0 license and source acknowledgments.
+- ML implementation: scikit-learn documentation.
+- Application framework: Streamlit documentation.
+The reported model results and functional test observations are taken from the project's training logs and exported application results dated 14 November 2026.
